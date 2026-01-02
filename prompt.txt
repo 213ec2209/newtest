@@ -1,0 +1,94 @@
+﻿Implement a 2-stage pipeline retiming module for interrupt signal timing closure in Verilog.
+
+Module name: NV_NVDLA_RT_cacc2glb
+
+File location: sources/vmod/nvdla/retiming/NV_NVDLA_RT_cacc2glb.v
+
+This module acts as a retiming buffer to break long physical wire paths between the
+Convolution Accumulator (CACC) and the Global (GLB) control block in NVDLA.
+It ensures reliable and glitch-free delivery of the CACC “done interrupt” signal
+at high operating frequencies.
+
+## Requirements
+
+1. Implement a 2-stage pipeline for a SINGLE interrupt data path:
+   - CACC → GLB done interrupt path
+   - Payload width: 2 bits
+   - Source: cacc2glb_done_intr_src_pd
+   - Destination: cacc2glb_done_intr_dst_pd
+
+2. The pipeline must consist of:
+   - Stage 0: combinational wire assignment
+   - Stage 1: first register stage
+   - Stage 2: second register stage
+
+3. All registers must:
+   - Capture data on the positive edge of nvdla_core_clk
+   - Be asynchronously reset using active-low reset (nvdla_core_rstn)
+   - Reset to 2'b00 to prevent false interrupts after reset
+
+4. No valid/ready handshaking is required:
+   - This is a simple interrupt retiming path
+   - No backpressure
+   - No clock-gating
+   - Data is registered every cycle
+
+5. Latency must be exactly 2 clock cycles from source to destination.
+
+## Implementation Details
+
+- Declare internal pipeline signals:
+  - d0 as wire
+  - d1 and d2 as registers
+- Use separate always blocks for each pipeline stage
+- No combinational logic other than wire assignment
+- Output must be driven only from the final pipeline stage
+
+## Your implementation must:
+
+- Include a timescale directive at the top of the file:
+  `timescale 1ns/1ps
+- Match the exact port list:
+  - nvdla_core_clk
+  - nvdla_core_rstn
+  - cacc2glb_done_intr_src_pd [1:0]
+  - cacc2glb_done_intr_dst_pd [1:0]
+- Introduce exactly 2 cycles of latency
+- Be fully synthesizable Verilog-2001
+- Avoid SystemVerilog constructs
+- Avoid inferred latches
+- Avoid combinational paths from input to output
+
+## Functional Intent
+
+This module improves:
+- Timing closure by breaking long inter-block wires
+- Signal integrity by fully registering interrupt signals
+- Reset robustness by preventing spurious interrupts
+- Physical design flexibility by allowing register placement near CACC and GLB
+
+## Verification Expectations
+
+Your implementation must satisfy:
+
+1. Reset Behavior
+   - Output interrupt must be 2'b00 after reset
+   - No spurious pulses during reset deassertion
+
+2. Timing
+   - Input sampled at cycle N appears at output at cycle N+2
+   - No additional or missing cycles
+
+3. Stability
+   - Output must be stable for the full clock cycle
+   - No glitches or combinational hazards
+
+## Context
+
+This module is part of the NVIDIA Deep Learning Accelerator (NVDLA) retiming
+infrastructure. Interrupt paths often span long physical distances in large SoCs,
+requiring pipeline stages to meet aggressive frequency targets (400–500 MHz).
+The added 2-cycle latency is negligible compared to overall compute latency.
+
+See docs/Specification.md for detailed timing diagrams and design rationale.
+﻿﻿Implement a 3-stage pipeline register module for timing closure in Verilog.
