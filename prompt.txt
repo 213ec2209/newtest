@@ -1,0 +1,89 @@
+﻿Microarchitecture Design Prompt — NVDLA Benchmark Partition
+Target Module
+Module Name: NV_NVDLA_partition_c
+
+
+1. Design Objective
+Given a large, hierarchical RTL module (NV_NVDLA_partition_c) representing a top-level accelerator partition in the NVDLA architecture, the objective is to optimize the design for synchronization, timing, area, and power while preserving functional correctness.
+
+The module integrates multiple compute and data-movement blocks (Convolution DMA (CDMA), Convolution Buffer(CBUF), Convolution Sequence Controller (CSC) interfaces). It is representative of real-world ASIC partition-level designs where manual optimization is costly and error-prone.
+
+2. Actions represent legal RTL or constraint-level transformations, such as:
+
+2.1 RTL-level actions
+Insert pipeline register
+Retime registers
+Split long combinational paths
+Change FSM encoding
+Enable clock gating
+Reorder logic
+Replace mux with enable flop
+
+2.2 Synthesis / Physical actions
+Change synthesis effort
+Apply multicycle paths
+Apply false paths
+Modify clock uncertainty
+Change target frequency, but in the range of 1Ghz to 2Ghz
+Adjust hierarchy flattening
+Enable register duplication
+
+3. Chip-Level Constraints (medium Constraints)
+These cannot be violated.
+
+Clock frequency target      ≥ 1.0 GHz
+Technology                  TSMC 16nm
+wire load model             TSMC16nm_8Kx8K 
+library                     tcbn16ffcllbwp16tc                 
+Reset style                 Active-low synchronous
+Handshake protocol          Ready/Valid (must be preserved)
+Reordering                  Not allowed
+Functional behavior must match the NVDLA spec
+
+4. Performance Constraints
+Throughput requirement      ≥ 2 packet / cycle
+Allowed added latency       ≤ 4 cycles (preferred)
+Backpressure support                     required
+
+5. Area & Power Constraints
+Area overhead limit         ≤ 2%
+Register budget             Minimize
+Clock gating must be preserved
+No unnecessary logic required
+
+
+6. Allowed Microarchitectural Actions
+This defines what the agent/designer is allowed to change.
+
+✓ Insert pipeline registers
+✓ Add register-slice / skid buffer
+✓ Decouple source and destination handshakes
+✓ Relocate registers near the partition boundary
+✗ Change external interfaces
+✗ Modify data format
+✗ Change numerical behavior
+
+
+7. Disallowed Solutions
+Make this explicit.
+✗ Pure buffering without state
+✗ Stronger drivers/upsizing
+✗ Lowering clock frequency
+✗ Physical-only fixes
+
+
+8. Success Criteria (Tape-out Definition)
+✔ Meets timing at 1.0 GHz (WNS ≥ 0)
+✔ Sustains full throughput
+✔ Area increase ≤ 2%
+✔ No protocol violations
+✔ PD requires no ECOs
+✅ Timing closure (meet target clock period)
+✅ Reduced area
+✅ Reduced power
+✅ No functional regressions
+✅ No RTL rule violations
+
+
+Resolve the issue and update the NV_NVDLA_partition_c.v file. Any new logic should be added within the module named: NV_NVDLA_sync3d.v.
+Make sure the fix is optimized and no unnecessary logic is added.
